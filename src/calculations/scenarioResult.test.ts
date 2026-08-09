@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { computeScenarioResult, NARROW_ACHIEVEMENT_MARGIN } from './scenarioResult';
+import {
+  computeScenarioResult,
+  GOAL_EQUALITY_TOLERANCE,
+  NARROW_ACHIEVEMENT_MARGIN,
+} from './scenarioResult';
 import { CalculationInputError } from './validation';
 import type { GigGaugeScenario } from './types';
 
@@ -181,6 +185,20 @@ describe('computeScenarioResult — goal status', () => {
     );
     expect(result.goal.difference).toBe(0);
     expect(result.goal.status).toBe('narrowlyAchieved');
+  });
+
+  it('treats a tiny floating-point shortfall as meeting the target', () => {
+    const result = computeScenarioResult(
+      makeScenario({
+        arrangementType: 'employed',
+        // Just under the goal by less than a penny — must not be "not achieved".
+        income: { actualAnnualTakeHome: 35_000 - GOAL_EQUALITY_TOLERANCE / 2 },
+        goal: { type: 'takeHome', period: 'annual', amount: 35_000 },
+      }),
+    );
+    expect(result.goal.difference).toBe(0);
+    expect(result.goal.status).toBe('narrowlyAchieved');
+    expect(result.goal.achieved).toBe(true);
   });
 
   it('is comfortably achieved at or above the margin', () => {

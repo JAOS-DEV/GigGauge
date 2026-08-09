@@ -14,6 +14,13 @@ import { calculateCombinedTax } from './tax/combinedIncomeTax';
  */
 export const NARROW_ACHIEVEMENT_MARGIN = 0.05;
 
+/**
+ * Absolute differences within this amount (in pounds) count as meeting the
+ * target exactly. Matches display/solver penny precision so tiny floating-point
+ * shortfalls do not show as "not achieved" by £0.00.
+ */
+export const GOAL_EQUALITY_TOLERANCE = 0.01;
+
 interface TaxOutcome {
   incomeTax: number;
   nationalInsurance: number;
@@ -174,7 +181,11 @@ export function computeScenarioResult(scenario: GigGaugeScenario): ScenarioResul
     status = 'insufficientData';
   } else {
     difference = achievedValue - goalAnnual;
-    if (difference < 0) {
+    if (Math.abs(difference) <= GOAL_EQUALITY_TOLERANCE) {
+      // Treat near-exact hits (including FP noise around zero) as on target.
+      difference = 0;
+      status = 'narrowlyAchieved';
+    } else if (difference < 0) {
       status = 'notAchieved';
     } else if (difference < NARROW_ACHIEVEMENT_MARGIN * goalAnnual) {
       status = 'narrowlyAchieved';

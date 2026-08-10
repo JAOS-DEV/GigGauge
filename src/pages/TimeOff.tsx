@@ -99,7 +99,9 @@ export function TimeOff(): ReactElement {
   const [customWeeks, setCustomWeeks] = useState<number | null>(null);
   const [appliedMessage, setAppliedMessage] = useState<string | null>(null);
 
+  const draftCustomWeeks = customWeeks ?? scenario.work.workingWeeksPerYear;
   const rows = gate.ready ? buildTimeOffRows(scenario, customWeeks) : [];
+  const customAlreadyApplied = draftCustomWeeks === scenario.work.workingWeeksPerYear;
 
   const handleApply = (weeks: number): void => {
     const nextScenario = {
@@ -113,6 +115,7 @@ export function TimeOff(): ReactElement {
       ? { ...quickForm, workingWeeks: String(weeks) }
       : quickForm;
     setActiveState(nextScenario, nextQuickForm);
+    setCustomWeeks(weeks);
     setAppliedMessage('Applied to your active plan.');
   };
 
@@ -159,15 +162,28 @@ export function TimeOff(): ReactElement {
       ) : (
         <>
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <DraftNumberField
-              id="customWorkingWeeks"
-              label="Custom working weeks per year"
-              value={customWeeks ?? scenario.work.workingWeeksPerYear}
-              min={1}
-              max={52}
-              hint="Enter any value from 1 to 52 to add a custom row."
-              onCommit={(value) => setCustomWeeks(value)}
-            />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1">
+                <DraftNumberField
+                  id="customWorkingWeeks"
+                  label="Custom working weeks per year"
+                  value={draftCustomWeeks}
+                  min={1}
+                  max={52}
+                  hint="Enter 1–52, then Apply to update your active plan. A matching comparison row appears below."
+                  onCommit={(value) => setCustomWeeks(value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-lg bg-blue-950 px-5 text-base font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
+                disabled={customAlreadyApplied}
+                onClick={() => handleApply(draftCustomWeeks)}
+                data-testid="time-off-apply-custom"
+              >
+                {customAlreadyApplied ? 'Applied' : 'Apply custom weeks'}
+              </button>
+            </div>
           </section>
 
           {appliedMessage ? (

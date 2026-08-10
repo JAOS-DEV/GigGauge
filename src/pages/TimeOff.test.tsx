@@ -107,4 +107,33 @@ describe('TimeOff', () => {
     await user.tab();
     expect(await screen.findByTestId('time-off-row-42')).toBeInTheDocument();
   });
+
+  it('applies custom weeks from the field Apply button after a preset was applied', async () => {
+    const user = userEvent.setup();
+    const scenario = createDefaultScenario();
+    scenario.goal = { type: 'takeHome', period: 'annual', amount: 30_000 };
+    scenario.income = { grossRevenue: 55_000 };
+    scenario.work.workingWeeksPerYear = 48;
+    const storage = makeMemoryStorage({ scenario });
+    renderTimeOff(storage);
+
+    // Apply a preset first (52).
+    await user.click(screen.getAllByRole('button', { name: 'Apply' })[0]!);
+    expect(screen.getByText(/Applied to your active plan/i)).toBeInTheDocument();
+
+    const input = screen.getByLabelText(/custom working weeks/i);
+    await user.clear(input);
+    await user.type(input, '41');
+    await user.tab();
+    expect(await screen.findByTestId('time-off-row-41')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('time-off-apply-custom'));
+    expect(screen.getByTestId('time-off-apply-custom')).toHaveTextContent('Applied');
+
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const parsed = JSON.parse(storage.getItem('giggauge:activeScenario')!) as {
+      scenario: { work: { workingWeeksPerYear: number } };
+    };
+    expect(parsed.scenario.work.workingWeeksPerYear).toBe(41);
+  });
 });
